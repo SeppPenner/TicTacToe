@@ -6,7 +6,8 @@
     The installer is not tracked in this repository, it is attached to the release of its tag.
     The script needs the tag to exist on the remote already, so run it after pushing the tag.
     It reads the GitHub token from the credential store that git push uses, so no token is stored
-    anywhere in this repository.
+    anywhere in this repository. Run it in a normal console, git credential fill needs a standard
+    input that is not redirected to the null device.
 
     .PARAMETER Tag
     The tag of the release, three parts and no "v" prefix, for example 1.0.9.
@@ -35,9 +36,25 @@ if (-not $Notes) {
     $Notes = "See the [Changelog](https://github.com/$repository/blob/master/Changelog.md)."
 }
 
-# The same credential store that git push uses, so this needs no token of its own.
-$credential = "protocol=https`nhost=github.com`n`n" | git credential fill
-$token = ($credential | Select-String "^password=").ToString().Split("=", 2)[1]
+# The same credential store that git push uses, so this needs no token of its own. The query goes
+# through the standard input of the process instead of a pipeline, Windows PowerShell 5.1 does not
+# pipe into a native command and git then rejects the input as a credential without a protocol field.
+$startInfo = New-Object System.Diagnostics.ProcessStartInfo
+$startInfo.FileName = "git"
+$startInfo.Arguments = "credential fill"
+$startInfo.RedirectStandardInput = $true
+$startInfo.RedirectStandardOutput = $true
+$startInfo.UseShellExecute = $false
+$startInfo.CreateNoWindow = $true
+
+$gitProcess = [System.Diagnostics.Process]::Start($startInfo)
+$gitProcess.StandardInput.Write("protocol=https`nhost=github.com`n`n")
+$gitProcess.StandardInput.Close()
+$credential = $gitProcess.StandardOutput.ReadToEnd() -split "`n"
+$gitProcess.WaitForExit()
+
+$passwordLine = $credential | Where-Object { $_ -like "password=*" } | Select-Object -First 1
+$token = if ($passwordLine) { $passwordLine.Trim().Substring("password=".Length) } else { $null }
 
 if (-not $token) {
     throw "No GitHub token in the credential store. Run git push once and let it authenticate."

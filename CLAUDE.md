@@ -206,7 +206,10 @@ asset.
 this machine. It takes the token from the same credential store that `git push` uses
 (`git credential fill`), so no token is written into a file, a config or a commit. The token needs
 the `repo` scope, which the stored one has. The script creates the release if it does not exist,
-replaces an asset of the same name and refuses to run when the tag has not been pushed yet.
+replaces an asset of the same name and refuses to run when the tag has not been pushed yet. It works
+in Windows PowerShell 5.1 and in PowerShell 7, but it needs a **normal console**: in an environment
+whose standard input is redirected to the null device, `git credential fill` fails with
+`refusing to work with credential missing protocol field` and no token comes back.
 
 ## Git
 
