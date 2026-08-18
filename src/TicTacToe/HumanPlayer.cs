@@ -17,14 +17,20 @@ namespace TicTacToe;
 public class HumanPlayer : Player
 {
     /// <summary>
+    /// The interval in milliseconds between two checks for a click of the player.
+    /// </summary>
+    private const int WaitForClickIntervalInMilliseconds = 10;
+
+    /// <summary>
     /// The Tic Tac Toe form.
     /// </summary>
     private readonly TicTacToeForm ticTacToeForm;
 
     /// <summary>
     /// A value indicating whether the player has already moved or not.
+    /// The flag is set on the UI thread and read on the player thread, so it has to be volatile.
     /// </summary>
-    private bool alreadyMoved;
+    private volatile bool alreadyMoved;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HumanPlayer"/> class.
@@ -52,6 +58,7 @@ public class HumanPlayer : Player
         // Now wait until the user clicks
         while (!this.alreadyMoved)
         {
+            Thread.Sleep(WaitForClickIntervalInMilliseconds);
         }
 
         // Reset the flag

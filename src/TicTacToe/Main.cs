@@ -19,6 +19,11 @@ namespace TicTacToe;
 public partial class TicTacToeForm : Form
 {
     /// <summary>
+    /// The interval in milliseconds between two checks for a move of the current player.
+    /// </summary>
+    private const int WaitForMoveIntervalInMilliseconds = 10;
+
+    /// <summary>
     /// The language manager.
     /// </summary>
     private readonly ILanguageManager languageManager = new LanguageManager();
@@ -40,8 +45,9 @@ public partial class TicTacToeForm : Form
 
     /// <summary>
     /// The last move.
+    /// The move is set on the player thread and read on the main game thread, so it has to be volatile.
     /// </summary>
-    private TicTacToeMove? lastMove;
+    private volatile TicTacToeMove? lastMove;
 
     /// <summary>
     /// The players.
@@ -82,7 +88,7 @@ public partial class TicTacToeForm : Form
             throw new ArgumentNullException(nameof(this.language), "The language wasn't found.");
         }
 
-        if (this.players.Count > 2)
+        if (this.players.Count >= 2)
         {
             throw new Exception(this.language.GetWord("MustHaveOnly2Players"));
         }
@@ -167,15 +173,17 @@ public partial class TicTacToeForm : Form
 
         this.lastMove = null;
 
+        // Register a listener before the player starts moving, a computer player is done before
+        // the next statement would run
+        player.PlayerMoved += this.PlayerMoved;
+
         this.playerThread = new Thread(player.Move!);
         this.playerThread.Start(this.game.GameBoard);
-
-        // Register a listener
-        player.PlayerMoved += this.PlayerMoved;
 
         // LastMove is assigned in the player PlayerMoved handler
         while (this.lastMove is null)
         {
+            Thread.Sleep(WaitForMoveIntervalInMilliseconds);
         }
 
         // If we get here the player moved
