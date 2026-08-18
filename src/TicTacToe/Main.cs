@@ -24,6 +24,11 @@ public partial class TicTacToeForm : Form
     private const int WaitForMoveIntervalInMilliseconds = 10;
 
     /// <summary>
+    /// The identifier of the language the program starts with.
+    /// </summary>
+    private const string DefaultLanguageIdentifier = "de-DE";
+
+    /// <summary>
     /// The language manager.
     /// </summary>
     private readonly ILanguageManager languageManager = new LanguageManager();
@@ -507,8 +512,9 @@ public partial class TicTacToeForm : Form
     /// </summary>
     private void InitializeLanguageManager()
     {
-        this.languageManager.SetCurrentLanguage("de-DE");
+        // Subscribe before the first language is set, otherwise the handler misses that change
         this.languageManager.OnLanguageChanged += this.OnLanguageChanged!;
+        this.languageManager.SetCurrentLanguage(DefaultLanguageIdentifier);
     }
 
     /// <summary>
@@ -521,7 +527,12 @@ public partial class TicTacToeForm : Form
             this.comboBoxLanguage.Items.Add(lang.Name);
         }
 
-        this.comboBoxLanguage.SelectedIndex = 0;
+        // Show the language that InitializeLanguageManager has set. A fixed index would switch the
+        // program to whatever the language manager happens to list first, and that order changes
+        // from run to run.
+        var currentLanguageName = this.languageManager.GetCurrentLanguage().Name;
+        var currentLanguageIndex = this.comboBoxLanguage.Items.IndexOf(currentLanguageName);
+        this.comboBoxLanguage.SelectedIndex = currentLanguageIndex < 0 ? 0 : currentLanguageIndex;
     }
 
     /// <summary>
