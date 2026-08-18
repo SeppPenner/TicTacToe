@@ -44,8 +44,8 @@ Layout inside `src/TicTacToe`:
 
 Repository root: `Readme.md` (the only user documentation), `Changelog.md`, `License.txt` (MIT), two
 screenshots (`Screenshot.PNG`, `Screenshot_2.PNG`), `.gitattributes`, `.gitignore` and the `Setup`
-folder with `TicTacToe-Setup.iss`, `build-setup-files.bat` and the built installer
-`TicTacToe-Setup.exe`. There is no `Updating.md` and no `HowToUse.md`.
+folder with `TicTacToe-Setup.iss`, `build-setup-files.bat` and `publish-release.ps1`. The built
+installer is not tracked, it is a release asset. There is no `Updating.md` and no `HowToUse.md`.
 
 ## Build
 
@@ -146,11 +146,14 @@ Do not silently "clean up" these, they are existing behaviour:
 - **`GetWord` returns null for an unknown key** and does not fall back to another language. That is
   why `Board` and `TicTacToeGame` write `?? string.Empty` around the message of an
   `InvalidMoveException`. Both language files carry the same 13 keys, a new key goes into both.
-- **The startup language is whatever the package lists first.** `InitializeLanguageManager` asks for
-  `de-DE`, but `LoadLanguagesToCombo` then sets `SelectedIndex = 0`, which raises
-  `SelectedIndexChanged` and switches to the first entry of `GetLanguages()`. That order is not
-  stable between runs, so the same executable starts in German or in English. Anything that should
-  pin the startup language has to select the entry by name instead of by index.
+- **The startup language is selected by name, not by index.** `InitializeLanguageManager` sets
+  `DefaultLanguageIdentifier` (`de-DE`) and `LoadLanguagesToCombo` then looks up that language's name
+  in the combo box instead of setting `SelectedIndex = 0`. The fixed index up to version 1.0.8.0 tied
+  the startup language to the order of `GetLanguages()` and silently threw away the language that had
+  just been set, so a third language file that happens to load first would change the startup
+  language of the program. `InitializeLanguageManager` also subscribes to `OnLanguageChanged` before
+  it sets the language, otherwise the first change is missed and `this.language` stays null until
+  something else raises the event.
 - **The window title is not localized.** `LoadTitleAndDescription` sets
   `Application.ProductName + " " + Application.ProductVersion`, so the title shows the full
   GitVersion information version including branch and commit sha, for example
@@ -161,9 +164,12 @@ Do not silently "clean up" these, they are existing behaviour:
   pass a localized text. Adding a message there means adding a language key to both files.
 - **AppVeyor badge without CI in the repository.** `Readme.md` links an AppVeyor build that is
   configured outside of this repository.
-- **The installer is tracked.** `.gitignore` excludes `*.exe`, so `Setup/TicTacToe-Setup.exe` was
-  added with `git add -f` and every release commits a new one. Since 1.0.8.0 the publish is self
-  contained, which makes the installer around 35 MB per release, permanently in the history.
+- **The installer is not in the repository.** It is attached to the GitHub release of its tag by
+  `Setup/publish-release.ps1`. `.gitignore` excludes `*.exe`, so a built installer stays untracked on
+  its own, never add it with `git add -f` again. Up to version 1.0.8.0 every release committed one,
+  which is why the history carries eleven of them, ten framework dependent ones around 1.6 MB and
+  the self contained 1.0.8.0 one at 35 MB. Those stay in the history, only new releases no longer
+  add to it.
 - **`Setup/TicTacToe-Setup.iss` is UTF-8 with a BOM.** Inno Setup 6 only reads a script as UTF-8
   when a BOM is there, otherwise it falls back to the system code page. Without the BOM the
   publisher `Hämmer Electronics` turns into `HÃ¤mmer Electronics` in the installer on any machine
@@ -183,16 +189,24 @@ Do not silently "clean up" these, they are existing behaviour:
 4. Commit that.
 5. Tag the commit with the plain version number, no `v` prefix (`1.0.7`, `1.0.6`, ...). The existing
    tags are lightweight tags, create new ones the same way.
-6. Build the installer, **after** the tag, otherwise GitVersion burns a prerelease version into the
+6. Push the commits and the tag.
+7. Build the installer, **after** the tag, otherwise GitVersion burns a prerelease version into the
    shipped executable. Run `Setup/build-setup-files.bat` from the `Setup` folder (it deletes `bin`
    and `obj` below `src`, publishes self contained for `win-x64` and removes the `*.pdb` files),
    then compile `Setup/TicTacToe-Setup.iss` with `ISCC.exe`.
-7. `git add -f Setup/TicTacToe-Setup.exe` and commit the installer.
-8. Push the commits and the tag.
+8. Attach the installer to the release of that tag:
+   `powershell -File Setup/publish-release.ps1 -Tag 1.0.9`. The installer is **not** committed.
 
-The version in the `Changelog.md` has four parts (`1.0.8.0`), the tag has three (`1.0.8`).
+The version in the `Changelog.md` has four parts (`1.0.9.0`), the tag has three (`1.0.9`).
 GitVersion turns the tag into the assembly version, so an untagged commit produces something like
-`1.0.8-1+Branch.master.Sha...`. There is no package to push, so the release ends with the push.
+`1.0.9-1+Branch.master.Sha...`. There is no package to push, so the release ends with the uploaded
+asset.
+
+`publish-release.ps1` talks to the GitHub REST API directly because the `gh` CLI is not installed on
+this machine. It takes the token from the same credential store that `git push` uses
+(`git credential fill`), so no token is written into a file, a config or a commit. The token needs
+the `repo` scope, which the stored one has. The script creates the release if it does not exist,
+replaces an asset of the same name and refuses to run when the tag has not been pushed yet.
 
 ## Git
 
