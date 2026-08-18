@@ -52,6 +52,10 @@ public abstract class Node
         if (parent != null)
         {
             this.MyPieceLocal = OpponentPieceHelper.GetOpponentPiece(parent.MyPiece);
+
+            // The evaluation function is handed down the tree. Without it a child evaluates to the
+            // fallback value and the whole search would compare nodes that all have the same value.
+            this.EvaluatorLocal = parent.EvaluatorLocal;
         }
 
         this.Children = new List<Node>();

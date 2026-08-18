@@ -73,9 +73,8 @@ public class ComputerPlayer : Player
     /// <returns>A new <see cref="TicTacToeMove"/>.</returns>
     private TicTacToeMove GetRandomMove(Board board)
     {
-        var openPositions = board.OpenPositions.Length;
-        var random = new Random();
-        var squareToMoveTo = random.Next(openPositions);
+        var openPositions = board.OpenPositions;
+        var squareToMoveTo = openPositions[Random.Shared.Next(openPositions.Length)];
         var move = new TicTacToeMove(squareToMoveTo, this.PlayerPiece);
         return move;
     }
