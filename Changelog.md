@@ -1,5 +1,6 @@
 # Change history
 
+* **Version 1.0.10.0 (2026-12-18)** : Updated the NuGet packages and moved to Net 11.0.
 * **Version 1.0.9.0 (2026-08-18)** : Select the startup language by name instead of by index, ship the installer as a release asset instead of committing it.
 * **Version 1.0.8.0 (2026-08-18)** : Updated NuGet packages, moved to Net 10.0, fixed the computer player and the move handshake, publish the setup content self contained.
 * **Version 1.0.7.0 (2025-01-09)** : Updated Nuget packages, added audit mode, moved to Net9.0.
